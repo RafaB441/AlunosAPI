@@ -1,0 +1,58 @@
+from fastapi import FastAPI, HTTPException, status
+from pydantic import BaseModel
+from typing import Dict
+
+app = FastAPI(
+    title="API de Cadastro de Alunos",
+    description="API para realizar operações CRUD de alunos.",
+    version="1.0.0"
+)
+
+# Modelo de dados do aluno usando Pydantic
+class Aluno(BaseModel):
+    nome: str
+    turma: str
+    idade: int
+
+# "Banco de dados" em memória (dicionário)
+db_alunos: Dict[int, Aluno] = {
+    1: Aluno(nome="João Silva", turma="3A", idade=15),
+    2: Aluno(nome="Maria Oliveira", turma="2B", idade=14),
+}
+
+# Endpoints
+
+@app.get("/")
+def read_root():
+    return {"message": "Bem-vindo à API de Cadastro de Alunos! Use /docs para interagir."}
+
+@app.get("/alunos")
+def listar_alunos():
+    return db_alunos
+
+@app.get("/alunos/{matricula}")
+def pegar_aluno(matricula: int):
+    if matricula not in db_alunos:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aluno não encontrado")
+    return db_alunos[matricula]
+
+@app.post("/alunos/{matricula}", status_code=status.HTTP_201_CREATED)
+def criar_aluno(matricula: int, aluno: Aluno):
+    if matricula in db_alunos:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Aluno já cadastrado")
+    db_alunos[matricula] = aluno
+    return {"message": "Aluno cadastrado com sucesso!", "matricula": matricula, "aluno": aluno}
+
+@app.put("/alunos/{matricula}")
+def atualizar_aluno(matricula: int, aluno: Aluno):
+    if matricula not in db_alunos:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aluno não encontrado")
+    db_alunos[matricula] = aluno
+    return {"message": "Cadastro do aluno atualizado com sucesso!", "aluno": aluno}
+
+@app.delete("/alunos/{matricula}")
+def deletar_aluno(matricula: int):
+    if matricula not in db_alunos:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Aluno não encontrado")
+    del db_alunos[matricula]
+    return {"message": "Aluno deletado com sucesso!"}
